@@ -14,14 +14,14 @@ module.exports = {
 			.trim()
 			.notEmpty()
 			.withMessage('type field is empty')
-			.matches(/^[A-Za-z]+$/)
+			.matches(/^[A-Za-z0-9_]+$/)
 			.withMessage('type is invalid')
 
 		req.checkBody('sub_type')
 			.trim()
 			.notEmpty()
 			.withMessage('sub_type field is empty')
-			.matches(/^[A-Za-z]+$/)
+			.matches(/^[A-Za-z0-9_]+$/)
 			.withMessage('sub_type is invalid')
 
 		req.checkBody('data').notEmpty().withMessage('data field is empty')
@@ -41,14 +41,14 @@ module.exports = {
 		req.checkBody('type')
 			.notEmpty()
 			.withMessage('type field is empty')
-			.matches(/^[A-Za-z]+$/)
+			.matches(/^[A-Za-z0-9_]+$/)
 			.withMessage('type is invalid')
 
 		req.checkBody('sub_type')
 			.trim()
 			.notEmpty()
 			.withMessage('sub_type field is empty')
-			.matches(/^[A-Za-z]+$/)
+			.matches(/^[A-Za-z0-9_]+$/)
 			.withMessage('sub_type is invalid')
 
 		req.checkBody('data.template_name')
@@ -82,14 +82,14 @@ module.exports = {
 					.trim()
 					.notEmpty()
 					.withMessage('type field is empty')
-					.matches(/^[A-Za-z]+$/)
+					.matches(/^[A-Za-z0-9_]+$/)
 					.withMessage('type is invalid')
 
 				req.checkBody('sub_type')
 					.trim()
 					.notEmpty()
 					.withMessage('sub_type field is empty')
-					.matches(/^[A-Za-z]+$/)
+					.matches(/^[A-Za-z0-9_]+$/)
 					.withMessage('sub_type is invalid')
 			}
 		}
