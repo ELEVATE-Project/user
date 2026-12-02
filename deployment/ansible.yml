@@ -44,7 +44,7 @@
         version: "{{ gitBranch }}"
     - name: Update npm
       shell: cd {{release_path}}/src && npm i && npm i redoc-cli
-
+    
     - name: Delete Old Folder
       shell: rm -rf {{ current_path }} &&  cd {{ project_path }} && mkdir {{ directoryName }}
 
