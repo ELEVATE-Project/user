@@ -43,11 +43,11 @@
         update: yes
         version: "{{ gitBranch }}"
     - name: Update npm
-      shell: cd {{release_path}}/src && npm i && npm i redoc-cli 
+      shell: cd {{release_path}}/src && npm i && npm i redoc-cli
     
-    - name: Delete Old Folder 
+    - name: Delete Old Folder
       shell: rm -rf {{ current_path }} &&  cd {{ project_path }} && mkdir {{ directoryName }}
-    
+
     - name: Move code
       shell: mv "{{ release_path }}"/* {{ current_path }}/
    # - name: Update symlink
@@ -55,21 +55,21 @@
      #   src={{ release_path }}
       #  dest={{ current_path }}
        # state=link
-    
+
     - name: set permission
-      shell: chmod 744 {{ current_path }}/src/scripts/json2env.sh  
-      
-    - name: generate .env 
+      shell: chmod 744 {{ current_path }}/src/scripts/json2env.sh
+
+    - name: generate .env
       shell: cat {{ project_path }}/data2.json | {{ current_path }}/src/scripts/json2env.sh > {{ current_path }}/src/.env
-      register: envConfig 
+      register: envConfig
     - debug: msg=" cred {{ envConfig }} "
-    
-    - name: move gcp credentials 
+
+    - name: move gcp credentials
       shell: mv {{ project_path }}/gcp.json  {{ current_path }}/src/
 
-    - name: generate api-doc 
+    - name: generate api-doc
       shell: cd {{current_path}}/src && redoc-cli build -o ./api-doc/index.html ./api-doc/api-doc.yaml
-      register: apiDocResponse 
+      register: apiDocResponse
     - debug: msg=" Api-doc {{ apiDocResponse }} "
 
 
