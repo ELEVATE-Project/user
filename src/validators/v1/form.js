@@ -11,6 +11,8 @@ module.exports = {
 	create: (req) => {
 		req.body = filterRequestBody(req.body, form.create)
 		req.checkBody('type')
+			.isString()
+			.withMessage('type is invalid')
 			.trim()
 			.notEmpty()
 			.withMessage('type field is empty')
@@ -18,6 +20,8 @@ module.exports = {
 			.withMessage('type is invalid')
 
 		req.checkBody('sub_type')
+			.isString()
+			.withMessage('sub_type is invalid')
 			.trim()
 			.notEmpty()
 			.withMessage('sub_type field is empty')
@@ -39,12 +43,16 @@ module.exports = {
 	update: (req) => {
 		req.body = filterRequestBody(req.body, form.update)
 		req.checkBody('type')
+			.isString()
+			.withMessage('type is invalid')
 			.notEmpty()
 			.withMessage('type field is empty')
 			.matches(/^[A-Za-z0-9_]+$/)
 			.withMessage('type is invalid')
 
 		req.checkBody('sub_type')
+			.isString()
+			.withMessage('sub_type is invalid')
 			.trim()
 			.notEmpty()
 			.withMessage('sub_type field is empty')
@@ -79,6 +87,8 @@ module.exports = {
 				req.checkParams('id').notEmpty().withMessage('id param is empty')
 			} else {
 				req.checkBody('type')
+					.isString()
+					.withMessage('type is invalid')
 					.trim()
 					.notEmpty()
 					.withMessage('type field is empty')
@@ -86,6 +96,8 @@ module.exports = {
 					.withMessage('type is invalid')
 
 				req.checkBody('sub_type')
+					.isString()
+					.withMessage('sub_type is invalid')
 					.trim()
 					.notEmpty()
 					.withMessage('sub_type field is empty')
