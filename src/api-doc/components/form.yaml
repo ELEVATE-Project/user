@@ -11,13 +11,13 @@ createFormRequest:
   properties:
     type:
       type: string
-      description: The type of the form. Letters only.
-      pattern: ^[A-Za-z]+$
+      description: The type of the form. Letters, numbers, and underscores only.
+      pattern: ^[A-Za-z0-9_]+$
       example: profile
     sub_type:
       type: string
-      description: The sub-type or category of the form. Letters only.
-      pattern: ^[A-Za-z]+$
+      description: The sub-type or category of the form. Letters, numbers, and underscores only.
+      pattern: ^[A-Za-z0-9_]+$
       example: profileForm
     data:
       type: object
@@ -284,13 +284,13 @@ updateFormRequest:
   properties:
     type:
       type: string
-      description: The type of the form. Letters only.
-      pattern: ^[A-Za-z]+$
+      description: The type of the form. Letters, numbers, and underscores only.
+      pattern: ^[A-Za-z0-9_]+$
       example: profile
     sub_type:
       type: string
-      description: The sub-type or category of the form. Letters only.
-      pattern: ^[A-Za-z]+$
+      description: The sub-type or category of the form. Letters, numbers, and underscores only.
+      pattern: ^[A-Za-z0-9_]+$
       example: profileForm
     data:
       type: object
@@ -432,13 +432,13 @@ readFormRequest:
       properties:
         type:
           type: string
-          description: Type of form. Letters only.
-          pattern: ^[A-Za-z]+$
+          description: Type of form. Letters, numbers, and underscores only.
+          pattern: ^[A-Za-z0-9_]+$
           example: profile
         sub_type:
           type: string
-          description: Subtype of the form. Letters only.
-          pattern: ^[A-Za-z]+$
+          description: Subtype of the form. Letters, numbers, and underscores only.
+          pattern: ^[A-Za-z0-9_]+$
           example: profileForm
 readForm200Response:
   description: 'OK. Form details retrieved successfully. If the form is not
