@@ -337,7 +337,10 @@ function restructureBody(requestBody, entityData, allowedKeys) {
 				? [[...requestBody[currentFieldName]], true] //If the requestBody[currentFieldName] is array, make a copy in currentFieldValue than a reference
 				: [requestBody[currentFieldName], false]
 			const entityType = entityTypeMap.get(currentFieldName)
-			if (entityType && entityType.get('allow_custom_entities')) {
+			// External entity types (province, site, work_provinces ...) are already verified against the entity
+			// service in validateInput, so they are stored in meta even when custom (free-text) values are not
+			// allowed; the custom-value branches below are only reachable for types that allow them.
+			if (entityType && (entityType.get('allow_custom_entities') || entityType.get('external_entity_type'))) {
 				if (isFieldValueAnArray) {
 					requestBody[currentFieldName] = []
 					const recognizedEntities = []
@@ -539,60 +542,50 @@ async function processDbResponse(responseBody, entityType) {
 
 				return response.data.result[0]
 			})
-			entityType.forEach(async (entity) => {
+			entityType.forEach((entity) => {
 				const entityTypeValue = entity.value
 				if (responseBody?.meta?.hasOwnProperty(entityTypeValue)) {
-					entityType.forEach((entity) => {
-						const entityTypeValue = entity.value
-						if (responseBody?.meta?.hasOwnProperty(entityTypeValue)) {
-							// Move the key from responseBody.meta to responseBody root level -> should happen only if entity type is not external
-							if (entity.external_entity_type) {
-								if (_.isArray(responseBody.meta[entityTypeValue])) {
-									for (entity of responseBody.meta[entityTypeValue]) {
-										const findEntity = parseResponse.find((fetched) => fetched._id == entity) || {}
-										if (findEntity && Object.keys(findEntity).length > 0) {
-											if (
-												responseBody[entityTypeValue] &&
-												Array.isArray(responseBody[entityTypeValue])
-											) {
-												// Push to existing array
-												responseBody[entityTypeValue].push({
-													value: findEntity['_id'],
-													label: findEntity.metaInformation.name,
-													externalId: findEntity.metaInformation.externalId,
-												})
-											} else {
-												// Create new array with the value
-												responseBody[entityTypeValue] = [
-													{
-														value: findEntity['_id'],
-														label: findEntity.metaInformation.name,
-														externalId: findEntity.metaInformation.externalId,
-													},
-												]
-											}
-										}
-									}
-								} else {
-									const findEntity =
-										parseResponse.find(
-											(fetched) => fetched._id == responseBody.meta[entityTypeValue]
-										) || {}
-
-									if (findEntity && Object.keys(findEntity).length > 0) {
-										responseBody[entityTypeValue] = {
+					// Move the key from responseBody.meta to responseBody root level -> should happen only if entity type is not external
+					if (entity.external_entity_type) {
+						if (_.isArray(responseBody.meta[entityTypeValue])) {
+							for (const metaValue of responseBody.meta[entityTypeValue]) {
+								const findEntity = parseResponse.find((fetched) => fetched._id == metaValue) || {}
+								if (findEntity && Object.keys(findEntity).length > 0) {
+									if (responseBody[entityTypeValue] && Array.isArray(responseBody[entityTypeValue])) {
+										// Push to existing array
+										responseBody[entityTypeValue].push({
 											value: findEntity['_id'],
 											label: findEntity.metaInformation.name,
 											externalId: findEntity.metaInformation.externalId,
-										}
+										})
 									} else {
-										responseBody[entityTypeValue] = {}
+										// Create new array with the value
+										responseBody[entityTypeValue] = [
+											{
+												value: findEntity['_id'],
+												label: findEntity.metaInformation.name,
+												externalId: findEntity.metaInformation.externalId,
+											},
+										]
 									}
 								}
-								//delete responseBody.meta[entityTypeValue]
+							}
+						} else {
+							const findEntity =
+								parseResponse.find((fetched) => fetched._id == responseBody.meta[entityTypeValue]) || {}
+
+							if (findEntity && Object.keys(findEntity).length > 0) {
+								responseBody[entityTypeValue] = {
+									value: findEntity['_id'],
+									label: findEntity.metaInformation.name,
+									externalId: findEntity.metaInformation.externalId,
+								}
+							} else {
+								responseBody[entityTypeValue] = {}
 							}
 						}
-					})
+						//delete responseBody.meta[entityTypeValue]
+					}
 				}
 			})
 		}
