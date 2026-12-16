@@ -381,6 +381,11 @@ function restructureBody(requestBody, entityData, allowedKeys) {
 						requestBody.meta[currentFieldName] = currentFieldValue
 				}
 			}
+			if (entityType && !entityType.get('allow_custom_entities') && !entityType.get('has_entities')) {
+				// check allow = false has entiy false
+				if (!allowedKeys.includes(currentFieldName))
+					requestBody.meta[currentFieldName] = requestBody[currentFieldName]
+			}
 		}
 		if (Object.keys(requestBody.meta).length === 0) requestBody.meta = null
 		if (Object.keys(requestBody.custom_entity_text).length === 0) requestBody.custom_entity_text = null
@@ -539,60 +544,26 @@ async function processDbResponse(responseBody, entityType) {
 
 				return response.data.result[0]
 			})
-			entityType.forEach(async (entity) => {
+			entityType.forEach((entity) => {
 				const entityTypeValue = entity.value
-				if (responseBody?.meta?.hasOwnProperty(entityTypeValue)) {
-					entityType.forEach((entity) => {
-						const entityTypeValue = entity.value
-						if (responseBody?.meta?.hasOwnProperty(entityTypeValue)) {
-							// Move the key from responseBody.meta to responseBody root level -> should happen only if entity type is not external
-							if (entity.external_entity_type) {
-								if (_.isArray(responseBody.meta[entityTypeValue])) {
-									for (entity of responseBody.meta[entityTypeValue]) {
-										const findEntity = parseResponse.find((fetched) => fetched._id == entity) || {}
-										if (findEntity && Object.keys(findEntity).length > 0) {
-											if (
-												responseBody[entityTypeValue] &&
-												Array.isArray(responseBody[entityTypeValue])
-											) {
-												// Push to existing array
-												responseBody[entityTypeValue].push({
-													value: findEntity['_id'],
-													label: findEntity.metaInformation.name,
-													externalId: findEntity.metaInformation.externalId,
-												})
-											} else {
-												// Create new array with the value
-												responseBody[entityTypeValue] = [
-													{
-														value: findEntity['_id'],
-														label: findEntity.metaInformation.name,
-														externalId: findEntity.metaInformation.externalId,
-													},
-												]
-											}
-										}
-									}
-								} else {
-									const findEntity =
-										parseResponse.find(
-											(fetched) => fetched._id == responseBody.meta[entityTypeValue]
-										) || {}
+				if (!entity.external_entity_type || !responseBody?.meta?.hasOwnProperty(entityTypeValue)) return
 
-									if (findEntity && Object.keys(findEntity).length > 0) {
-										responseBody[entityTypeValue] = {
-											value: findEntity['_id'],
-											label: findEntity.metaInformation.name,
-											externalId: findEntity.metaInformation.externalId,
-										}
-									} else {
-										responseBody[entityTypeValue] = {}
-									}
-								}
-								//delete responseBody.meta[entityTypeValue]
-							}
-						}
-					})
+				const toEntityObject = (fetched) => ({
+					value: fetched['_id'],
+					label: fetched.metaInformation.name,
+					externalId: fetched.metaInformation.externalId,
+				})
+
+				if (_.isArray(responseBody.meta[entityTypeValue])) {
+					// Assign (not push) so repeated processing can never duplicate entries
+					responseBody[entityTypeValue] = responseBody.meta[entityTypeValue]
+						.map((id) => parseResponse.find((fetched) => fetched._id == id))
+						.filter((fetched) => fetched && Object.keys(fetched).length > 0)
+						.map(toEntityObject)
+				} else {
+					const findEntity =
+						parseResponse.find((fetched) => fetched._id == responseBody.meta[entityTypeValue]) || {}
+					responseBody[entityTypeValue] = Object.keys(findEntity).length > 0 ? toEntityObject(findEntity) : {}
 				}
 			})
 		}
