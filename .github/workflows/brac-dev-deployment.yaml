@@ -1,31 +1,18 @@
-name: Dev Deploy User Service (BRAC)
-
+name: BRAC DEV Deployment
 on:
   workflow_run:
     workflows:
       - Build & Push Multi-Arch Docker Image
-    types:
-      - completed
     branches:
       - develop
-
+    types:
+      - completed
 permissions:
   contents: read
-
-concurrency:
-  group: brac-user-service-dev-deployment
-  cancel-in-progress: false
-
 jobs:
   deploy:
-    name: Deploy User Service
+    if: github.event.workflow_run.conclusion == 'success'
     runs-on: ubuntu-latest
-
-    # Deploy only when the build workflow succeeds
-    if: >
-      github.event.workflow_run.conclusion == 'success' &&
-      github.event.workflow_run.head_branch == 'develop'
-
     steps:
       - name: Deploy Stack
         uses: appleboy/ssh-action@v1
