@@ -1,34 +1,57 @@
-name: Dev Build & Deploy User Service (BRAC) 
+name: Dev Build & Deploy User Service (BRAC)
+
 on:
- push:
-   branches:
-     - develop
+  workflow_run:
+    workflows:
+      - Build & Push Multi-Arch Docker Image
+    types:
+      - completed
+    branches:
+      - develop
+
+permissions:
+  contents: read
+
+concurrency:
+  group: brac-user-service-dev-deployment
+  cancel-in-progress: false
 
 jobs:
   deploy:
+    name: Deploy User Service
     runs-on: ubuntu-latest
+
+    # Deploy only when the build workflow succeeds
+    if: >
+      github.event.workflow_run.conclusion == 'success' &&
+      github.event.workflow_run.head_branch == 'develop'
+
     steps:
-      # =========================
-      # Deploy on Server
-      # =========================
       - name: Deploy Stack
-        uses: appleboy/ssh-action@master
+        uses: appleboy/ssh-action@v1
         with:
           host: ${{ secrets.HOST_NAME_DEV }}
           username: ${{ secrets.USERNAME }}
           key: ${{ secrets.SSH_KEY }}
           port: ${{ secrets.PORT }}
-          script: |           
-            cd ${{ secrets.TARGET_DIR_DEV }}
 
-            # Backup old env if exists
+          script: |
+            set -e
+
+            cd "${{ secrets.TARGET_DIR_DEV }}"
+
+            echo "Starting BRAC User Service deployment..."
+
+            # Backup existing environment
             if [ -f .env ]; then
-              mv .env .env-bkp
+              cp -p .env .env-bkp
             fi
 
-            # Write env safely (MULTILINE SAFE)
-            cat << 'EOF' > .env
+            # Write environment file safely
+            cat > .env << 'EOF'
             ${{ secrets.DEV_ENV_BRAC }}
             EOF
 
             ./deploy.sh
+
+            echo "BRAC User Service deployment completed successfully."
