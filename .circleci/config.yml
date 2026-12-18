@@ -10,7 +10,6 @@ jobs:
     steps:
       - checkout:
           path: ~/user
-          method: full
       - restore_cache:
           key: user-dependency-cache-{{ checksum "src/package.json" }}
       - run:
