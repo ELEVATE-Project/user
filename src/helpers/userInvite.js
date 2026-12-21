@@ -315,6 +315,11 @@ module.exports = class UserInviteHelper {
 										.toLowerCase()}`
 							  ]?._id || null
 							: '',
+							organisation: row?.organisation
+							? externalEntityNameIdMap?.[
+								`${row.organisation.replaceAll(/\s+/g, '').toLowerCase()}organisation`
+							]?._id || null
+							: '',
 						professional_role: row?.professional_role
 							? externalEntityNameIdMap?.[
 									`${row.professional_role?.replaceAll(/\s+/g, '').toLowerCase()}${'professional_role'
@@ -338,18 +343,10 @@ module.exports = class UserInviteHelper {
 							: [],
 					}
 
-					if (header.includes('organisation') && externalEntityTypes.includes('organisation')) {
-						row.meta.organisation = row.organisation
-							? externalEntityNameIdMap?.[
-								`${row.organisation.replaceAll(/\s+/g, '').toLowerCase()}organisation`
-							]?._id || null
-							: ''
-						delete row.organisation
-					}
-
 					delete row.block
 					delete row.state
 					delete row.school
+					delete row.organisation
 					delete row.cluster
 					delete row.district
 					delete row.professional_role
