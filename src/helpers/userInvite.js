@@ -294,6 +294,11 @@ module.exports = class UserInviteHelper {
 										.toLowerCase()}`
 							  ]?._id || null
 							: '',
+						organisation: row?.organisation
+							? externalEntityNameIdMap?.[
+								`${row.organisation.replaceAll(/\s+/g, '').toLowerCase()}organisation`
+							]?._id || null
+							: '',
 						school: row?.school
 							? externalEntityNameIdMap?.[
 									`${row.school?.replaceAll(/\s+/g, '').toLowerCase()}${'school'
@@ -340,6 +345,7 @@ module.exports = class UserInviteHelper {
 
 					delete row.block
 					delete row.state
+					delete row.organisation
 					delete row.school
 					delete row.cluster
 					delete row.district
