@@ -1037,6 +1037,7 @@ function parseMetaData(meta = {}, prunedEntities, feederData) {
 		Object.keys(meta).forEach((metaKey) => {
 			// find the entity type from the entities array with the value of the entity
 			const findEntity = prunedEntities.find((entity) => entity.value == metaKey)
+			if (!findEntity) return
 			// check the data type of the entity to loop in Array type entities
 			if (findEntity.data_type == 'ARRAY' || findEntity.data_type == 'ARRAY[STRING]') {
 				metaData[metaKey] = meta?.[metaKey].map((entity) => {
