@@ -96,6 +96,7 @@ module.exports = {
 	NO_OF_ATTEMPTS: 3,
 	SEARCH: '',
 	materializedViewsPrefix: 'm_',
+	USER_SEARCH_SORT_FIELDS: ['id', 'name', 'username', 'status', 'created_at', 'updated_at'],
 	DELETED_STATUS: 'DELETED',
 	DEFAULT_ORG_VISIBILITY: 'PUBLIC',
 	ROLE_TYPE_NON_SYSTEM: 0,

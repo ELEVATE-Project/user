@@ -7,6 +7,7 @@ const organizationQueries = require('@database/queries/organization')
 const { Op } = require('sequelize')
 const { removeDefaultOrgEntityTypes } = require('@generics/utils')
 const responses = require('@helpers/responses')
+const userMetaSearch = require('@generics/userMetaSearch')
 module.exports = class EntityHelper {
 	/**
 	 * Create entity type.
@@ -25,6 +26,7 @@ module.exports = class EntityHelper {
 		bodyData.tenant_code = tenantCode
 		try {
 			const entityType = await entityTypeQueries.createEntityType(bodyData)
+			userMetaSearch.syncIndexes()
 			return responses.successResponse({
 				statusCode: httpStatusCode.created,
 				message: 'ENTITY_TYPE_CREATED_SUCCESSFULLY',
@@ -74,6 +76,7 @@ module.exports = class EntityHelper {
 				})
 			}
 
+			userMetaSearch.syncIndexes()
 			return responses.successResponse({
 				statusCode: httpStatusCode.accepted,
 				message: 'ENTITY_TYPE_UPDATED_SUCCESSFULLY',
@@ -167,6 +170,7 @@ module.exports = class EntityHelper {
 				})
 			}
 
+			userMetaSearch.syncIndexes()
 			return responses.successResponse({
 				statusCode: httpStatusCode.accepted,
 				message: 'ENTITY_TYPE_DELETED_SUCCESSFULLY',

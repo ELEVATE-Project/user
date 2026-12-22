@@ -31,6 +31,7 @@ if (!environmentData.success) {
 require('@configs')
 const materializedViewsService = require('./generics/materializedViews')
 require('@configs/cloud-service')
+const userMetaSearch = require('@generics/userMetaSearch')
 
 i18next
 	.use(Backend)
@@ -101,6 +102,7 @@ async function buildViews() {
 }
 
 buildViews()
+userMetaSearch.syncIndexes() // not awaited: index builds must not delay startup
 
 /* Registered routes here */
 require('./routes')(app)
