@@ -6,6 +6,8 @@ const Sequelize = require('@database/models/index').sequelize
 const emailEncryption = require('@utils/emailEncryption')
 const _ = require('lodash')
 const UserTransformDTO = require('@dtos/userDTO') // Path to your DTO file
+const userMetaSearch = require('@generics/userMetaSearch')
+const common = require('@constants/common')
 
 exports.getColumns = async () => {
 	try {
@@ -403,6 +405,8 @@ exports.searchUsersWithOrganization = async ({
 	tenantCode,
 	status,
 	metaFilters,
+	sortBy = 'id',
+	order = 'DESC',
 }) => {
 	try {
 		const offset = (page - 1) * limit
@@ -436,22 +440,38 @@ exports.searchUsersWithOrganization = async ({
 		// Filter by meta fields (generic - supports any meta field)
 		if (metaFilters && typeof metaFilters === 'object' && Object.keys(metaFilters).length > 0) {
 			userWhere[Op.and] = userWhere[Op.and] || []
+			const filterableFields = userMetaSearch.isEnabled()
+				? await userMetaSearch.getFilterableFields(Object.keys(metaFilters), tenantCode)
+				: new Map()
 			for (const [key, value] of Object.entries(metaFilters)) {
 				if (value !== null && value !== undefined && value !== '') {
 					// Use Sequelize.where with JSONB operator for safe parameterized queries
 					// The key is validated to be alphanumeric/underscore only to prevent SQL injection
 					if (/^[a-zA-Z0-9_]+$/.test(key)) {
+						if (filterableFields.has(key)) {
+							userWhere[Op.and].push(userMetaSearch.buildCondition(key, value, filterableFields.get(key)))
+							continue
+						}
 						userWhere[Op.and].push(Sequelize.where(Sequelize.literal(`"User".meta->>'${key}'`), value))
 					}
 				}
 			}
 		}
 
+		// Column and direction are whitelisted here too, as this function has callers besides the validator
+		const sortField = common.USER_SEARCH_SORT_FIELDS.includes(sortBy) ? sortBy : 'id'
+		const sortDirection = String(order).toUpperCase() === 'ASC' ? 'ASC' : 'DESC'
+		const sortColumn = ['name', 'username'].includes(sortField)
+			? Sequelize.fn('lower', Sequelize.col(`User.${sortField}`))
+			: sortField
+		const sortOrder = [[sortColumn, sortDirection]]
+		if (sortField !== 'id') sortOrder.push(['id', 'DESC']) // stable pagination when values tie
+
 		const users = await database.User.findAndCountAll({
 			where: userWhere,
 			limit: limit,
 			offset: offset,
-			order: [['name', 'ASC']],
+			order: sortOrder,
 			include: [
 				{
 					model: database.UserOrganization,

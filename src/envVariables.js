@@ -191,6 +191,11 @@ let enviromentVariables = {
 		optional: true,
 		default: '/scheduler/',
 	},
+	USER_META_GIN_SEARCH_ENABLED: {
+		message: 'Enable GIN indexed search on filterable user meta fields (true/false)',
+		optional: true,
+		default: 'false',
+	},
 	REFRESH_VIEW_INTERVAL: {
 		message: 'Interval to refresh views in milliseconds',
 		optional: true,

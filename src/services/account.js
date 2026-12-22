@@ -1987,6 +1987,8 @@ module.exports = class AccountHelper {
 				excluded_user_ids: params.body?.excluded_user_ids || false,
 				tenantCode: params.query.tenant_code,
 				status: params.query.status || false,
+				sortBy: params.query.sort_by,
+				order: params.query.order,
 				metaFilters: Object.keys(metaFilters).length > 0 ? metaFilters : undefined,
 			})
 
