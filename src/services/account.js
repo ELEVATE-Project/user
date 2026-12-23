@@ -679,7 +679,7 @@ module.exports = class AccountHelper {
 			user meta with entity and _id from external micro-service is passed with entity information and value of the _ids
 			to prarse it to a standard format with data for emitting the event
 			*/
-			metaData = utils.parseMetaData(metaData, prunedEntities, result?.user)
+			metaData = utils.parseMetaDataV2(metaData, prunedEntities, result?.user)
 
 			const eventBody = UserTransformDTO.eventBodyDTO({
 				entity: 'user',

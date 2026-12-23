@@ -255,11 +255,12 @@ async function validateInput(input, validationData, modelName, skipValidation = 
 			if (field.external_entity_type && fieldValue !== undefined) {
 				let verifyExternalEntityFlag = false
 				if (field.data_type == 'ARRAY' || field.data_type == 'ARRAY[STRING]') {
-					fieldValue.forEach(async (key) => {
+					// for...of so every check finishes before validateInput returns its result
+					for (const key of fieldValue) {
 						verifyExternalEntityFlag = await verifyExternalEntity(key, field, tenantCode)
 						if (!verifyExternalEntityFlag)
 							addError(field, fieldValue, false, `'${key}' is an invalid ${field.value} entity!`)
-					})
+					}
 				} else {
 					verifyExternalEntityFlag = await verifyExternalEntity(fieldValue, field, tenantCode)
 					if (!verifyExternalEntityFlag)
@@ -419,11 +420,21 @@ const verifyExternalEntity = async (fieldValue, matchedEntity, tenantCode) => {
 				},
 			}
 		)
-		return (
-			result?.data?.result?.[0]?._id === fieldValue &&
-			result?.data?.result?.[0]?.entityType == matchedEntity.value
+		const found = result?.data?.result?.[0]
+		// meta.externalEntityType: the type name used by the external service, when it differs from this entity type's value
+		const expectedType = matchedEntity.meta?.externalEntityType || matchedEntity.value
+		const isValid = found?._id === fieldValue && found?.entityType == expectedType
+		if (!isValid)
+			console.warn(
+				`External entity check failed for ${matchedEntity.value} (expected type '${expectedType}'): id=${fieldValue} tenant=${tenantCode} ` +
+					`url=${url} found=${found ? `entityType '${found.entityType}'` : 'nothing'}`
+			)
+		return isValid
+	} catch (error) {
+		console.error(
+			`External entity check errored for ${matchedEntity.value}: id=${fieldValue} url=${url} ` +
+				`status=${error?.response?.status} message=${error?.message}`
 		)
-	} catch {
 		return false
 	}
 }
@@ -469,7 +480,7 @@ async function processDbResponse(responseBody, entityType) {
 							}
 
 							externalFetchPromise.push(
-								axios.post(
+								postWithRetry(
 									url,
 									{
 										query: filterData,
@@ -490,7 +501,7 @@ async function processDbResponse(responseBody, entityType) {
 							tenantId: responseBody.tenant_code,
 						}
 						externalFetchPromise.push(
-							axios.post(
+							postWithRetry(
 								url,
 								{
 									query: filterData,
@@ -1029,6 +1040,76 @@ function parseMetaData(meta = {}, prunedEntities, feederData) {
 	return metaData
 }
 
+/**
+ * parse Meta Data (V2)
+ * Same as parseMetaData, with fixes:
+ *  - non-external entities (dob, national_id, ...) are kept as-is
+ *  - feederData is flattened one level so entity objects nested inside
+ *    arrays (e.g. work_provinces: [{ value, label, externalId }]) can be found
+ *  - if an id is not found in feederData, the original value is kept
+ *    instead of being replaced by an empty object
+ * @param {Object} meta - Meta Data with ids from external source
+ * @param {Array} prunedEntities - pruned entities to identify entities
+ * @param {Object} feederData - data to replace value
+ * @returns {Object} - parsed meta data
+ */
+function parseMetaDataV2(meta = {}, prunedEntities = [], feederData = {}) {
+	const metaData = {}
+	if (!meta || Object.keys(meta).length === 0) return metaData
+
+	const getId = (value) => value?.id ?? value?._id ?? value?.value ?? value
+	const parseFind = (value) => ({
+		name: value?.name || value?.label,
+		id: value?._id || value?.id || value?.value,
+		externalId: value?.externalId,
+	})
+
+	// flatten feeder data one level: arrays are expanded, other values kept
+	const feederPool = Object.values(feederData || {})
+		.flatMap((v) => (Array.isArray(v) ? v : [v]))
+		.filter((v) => v && typeof v === 'object')
+
+	const findInFeeder = (id) => feederPool.find((obj) => obj?._id === id || obj?.id === id || obj?.value === id)
+
+	const resolve = (entity) => {
+		const find = findInFeeder(getId(entity))
+		return find ? parseFind(find) : entity
+	}
+
+	Object.keys(meta).forEach((metaKey) => {
+		const findEntity = prunedEntities.find((entity) => entity.value == metaKey)
+
+		// not an external entity: keep value untouched
+		if (!findEntity || !findEntity.external_entity_type) {
+			metaData[metaKey] = meta[metaKey]
+			return
+		}
+
+		if (findEntity.data_type == 'ARRAY' || findEntity.data_type == 'ARRAY[STRING]') {
+			metaData[metaKey] = (Array.isArray(meta[metaKey]) ? meta[metaKey] : []).map(resolve)
+		} else {
+			metaData[metaKey] = resolve(meta[metaKey])
+		}
+	})
+
+	return metaData
+}
+
+/**
+ * axios.post with a retry for transient socket errors (e.g. EPIPE / ECONNRESET
+ * caused by reusing a keep-alive socket the server already closed).
+ */
+async function postWithRetry(url, body, config, retries = 2) {
+	const transient = ['EPIPE', 'ECONNRESET', 'ETIMEDOUT', 'ECONNABORTED']
+	for (let attempt = 0; ; attempt++) {
+		try {
+			return await axios.post(url, body, config)
+		} catch (err) {
+			if (attempt >= retries || !transient.includes(err?.code)) throw err
+		}
+	}
+}
+
 //Generate a random UUID
 function generateUUID() {
 	return uuidv4()
@@ -1152,6 +1233,7 @@ module.exports = {
 	isValidAction,
 	appendParamsToUrl,
 	parseMetaData,
+	parseMetaDataV2,
 	extractUpdatedValues,
 	extractDelta,
 }
