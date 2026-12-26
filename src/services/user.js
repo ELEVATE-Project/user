@@ -239,6 +239,10 @@ module.exports = class UserHelper {
 					}
 				})
 
+				// email/phone are stored encrypted; send them readable, same as oldValues
+				if (newValues.email) newValues.email = emailEncryption.decrypt(newValues.email)
+				if (newValues.phone) newValues.phone = emailEncryption.decrypt(newValues.phone)
+
 				const eventBody = eventBodyDTO({
 					entity: 'user',
 					eventType: 'update',
